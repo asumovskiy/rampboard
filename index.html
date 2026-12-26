@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffcf24" />
+    <meta
+      name="description"
+      content="Планируйте загрузку шести ворот терминала, находите свободное время и печатайте талоны на въезд."
+    />
+    <link rel="icon" href="/web/mark.svg" type="image/svg+xml" />
+    <title>Рампа — расписание ворот</title>
+  </head>
+  <body>
+    <header>
+      <div class="wrap mast">
+        <h1><img src="/web/mark.svg" width="42" height="42" alt="" />РАМПА</h1>
+        <div class="terminal">Терминал «Север»</div>
+        <nav aria-label="Разделы">
+          <button data-view="plan" aria-pressed="true">
+            <i data-icon="plan"></i>Расписание
+          </button>
+          <button data-view="history" aria-pressed="false">
+            <i data-icon="history"></i>Журнал
+          </button>
+        </nav>
+        <button id="mode">
+          <span id="mode-text"></span><i data-icon="help"></i>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="loading" role="status">
+        <span class="loader"></span>
+        <p>Открываем расписание…</p>
+      </div>
+      <div id="app" hidden>
+        <div class="command">
+          <div class="datebox">
+            <button class="square" data-step="-1" aria-label="Предыдущий день">
+              <i data-icon="left"></i>
+            </button>
+            <button class="square" data-step="1" aria-label="Следующий день">
+              <i data-icon="right"></i>
+            </button>
+            <label class="current"
+              ><span id="day"></span><i data-icon="calendar"></i
+              ><input
+                type="date"
+                aria-label="Дата расписания"
+                id="date"
+                min="2000-01-01"
+                max="2099-12-31"
+            /></label>
+            <button id="today">Сегодня</button>
+          </div>
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input
+              id="search"
+              type="search"
+              placeholder="Номер или перевозчик"
+              aria-label="Номер или перевозчик"
+              maxlength="55"
+            /><kbd>/</kbd></label
+          >
+          <button class="solid" id="add">
+            <i data-icon="plus"></i>Новый рейс
+          </button>
+        </div>
+        <div id="connection" role="status" hidden></div>
+        <section id="schedule" aria-label="Расписание на день">
+          <div class="tools">
+            <div id="filters" role="group" aria-label="Виды работ"></div>
+            <select id="mobile-filter" aria-label="Вид работ"></select>
+            <div class="spacer"></div>
+            <div class="zoom" role="group" aria-label="Масштаб времени">
+              <button id="less" aria-label="Уменьшить масштаб">
+                <i data-icon="minus"></i></button
+              ><span id="scale">100%</span
+              ><button id="more" aria-label="Увеличить масштаб">
+                <i data-icon="plus"></i>
+              </button>
+            </div>
+            <div class="layout" role="group" aria-label="Вид расписания">
+              <button
+                data-layout="grid"
+                aria-label="Шкала времени"
+                title="Шкала времени"
+              >
+                <i data-icon="plan"></i>
+              </button>
+              <button
+                data-layout="list"
+                aria-label="Список рейсов"
+                title="Список рейсов"
+              >
+                <i data-icon="list"></i>
+              </button>
+            </div>
+          </div>
+          <div id="scroll"><div id="board"></div></div>
+          <div id="below"></div>
+        </section>
+        <section id="log" aria-label="Журнал за день" hidden></section>
+        <footer>
+          <span id="hint"></span
+          ><a
+            href="https://github.com/asumovskiy/rampboard"
+            target="_blank"
+            rel="noreferrer"
+            >Исходный код <i data-icon="out"></i
+          ></a>
+        </footer>
+      </div>
+    </main>
+    <dialog id="sheet" aria-labelledby="dialog-title"></dialog>
+    <div id="notice" role="status" hidden></div>
+    <section id="print" aria-label="Талон на въезд"></section>
+    <noscript>Для работы с расписанием включите JavaScript.</noscript>
+    <script type="module" src="/web/app.ts"></script>
+  </body>
+</html>

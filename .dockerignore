@@ -1,0 +1,11 @@
+*
+!go.mod
+!go.sum
+!*.go
+!sql/**
+!web/**
+!public/**
+!package*.json
+!index.html
+!vite.config.ts
+!tsconfig.json

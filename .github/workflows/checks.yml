@@ -1,0 +1,106 @@
+name: Проверки и публикация
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Go + PostgreSQL ${{ matrix.pg }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['16', '17']
+    services:
+      database:
+        image: postgres:${{ matrix.pg }}
+        env:
+          POSTGRES_PASSWORD: test-on-ephemeral-runner
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.x'
+      - run: test -z "$(gofmt -l *.go)"
+      - run: go vet ./...
+      - run: go test -race -v -cover -count=1 ./...
+        env:
+          RAMP_TEST_DATABASE: postgres://postgres:test-on-ephemeral-runner@127.0.0.1:5432/postgres?sslmode=disable
+  integration:
+    name: Контейнеры и браузер
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium --with-deps
+      - name: Запустить локальный терминал
+        run: |
+          export RAMP_PASSWORD=$(openssl rand -hex 32)
+          docker compose up -d --build --wait
+          curl --fail --retry-all-errors --retry 6 http://127.0.0.1:8844/healthz
+      - run: npm run e2e
+        env:
+          BASE_URL: http://127.0.0.1:8844/
+      - if: always()
+        run: |
+          export RAMP_PASSWORD=unused-for-logs
+          docker compose logs --tail 30 app
+          docker compose down -v
+  playground:
+    name: TypeScript и PostgreSQL в WebAssembly
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run site
+      - run: npx playwright install chromium --with-deps
+      - run: npm run e2e
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: site
+  deploy:
+    name: GitHub Pages
+    needs: [server, playground, integration]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

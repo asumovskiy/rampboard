@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    environment:
+      POSTGRES_USER: dispatcher
+      POSTGRES_DB: terminal
+      POSTGRES_PASSWORD: ${RAMP_PASSWORD:?Set RAMP_PASSWORD for this local database}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dispatcher", "-d", "terminal"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - data:/var/lib/postgresql/data
+    networks: [private]
+  app:
+    build: .
+    command: ["-demo"]
+    environment:
+      RAMP_DATABASE: postgres://dispatcher@db:5432/terminal?sslmode=disable
+      PGPASSWORD: ${RAMP_PASSWORD:?Set RAMP_PASSWORD for this local database}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8844:8844"
+    networks: [private, frontend]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  data:
+networks:
+  private:
+    internal: true
+  frontend: {}
