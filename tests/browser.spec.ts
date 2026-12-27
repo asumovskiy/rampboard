@@ -79,6 +79,20 @@ test("мобильная смена открывает талон и форму 
     360,
   );
 });
+test("в подсказке видны номер ворот и один интервал работ", async ({
+  page,
+}) => {
+  const work = page.locator(".block.service").first();
+  const label = await work.getAttribute("aria-label");
+  const gate = await work
+    .locator("xpath=ancestor::div[contains(@class, 'lane')]")
+    .locator(".gate strong")
+    .innerText();
+  const interval = await work.locator(".serial").innerText();
+  expect(label).toContain(`ворота ${gate}`);
+  expect(label!.split(interval)).toHaveLength(2);
+  await expect(work).toHaveAttribute("title", label!);
+});
 test("клавиатура и доступные подписи", async ({ page }) => {
   const check = async () => {
     const result = await new AxeBuilder({ page })

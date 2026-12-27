@@ -95,7 +95,11 @@ function gateLabel(g: Gate) {
   return `<div class="gate"><strong>${z(g.id)}</strong><span>${icon(g.equipment)}${equipment[g.equipment]}</span></div>`;
 }
 function block(s: Slot, dim: boolean, selected: number) {
-  const title = `${s.carrier} ${s.plate || period(s)} · ${kinds[s.kind]} · ${period(s)}`;
+  const label = `${s.carrier} ${s.plate || period(s)}`;
+  const gate = `ворота ${z(s.gate)}`;
+  const title = [label, kinds[s.kind], gate, s.plate ? period(s) : ""]
+    .filter(Boolean)
+    .join(" · ");
   return `<button class="block ${s.kind} ${dim ? "dim" : ""}" data-slot="${s.id}" aria-pressed="${selected === s.id}" title="${esc(title)}" aria-label="${esc(title)}" draggable="true"
     style="left:${(s.start - 480) / 7.2}%;width:calc(${s.minutes / 7.2}% - 4px)">
       <span class="shipment">${icon(s.kind)}<b>${esc(s.carrier)}</b></span>
@@ -214,5 +218,5 @@ export function journal(board: Board, term: string) {
       ${first && s.cancelled ? `<button class="bordered" data-restore="${s.id}">${icon("restore")}Вернуть</button>` : ""}</article>`;
     })
     .join("");
-  return `<h2>История изменений</h2><p>До 100 последних операций с рейсами выбранного дня. Время операций — московское.</p>${rows || '<p class="empty">Записей нет.</p>'}`;
+  return `<h2>История изменений</h2><p>До 100 последних операций с рейсами выбранного дня. Время указано по Москве.</p>${rows || '<p class="empty">Записей нет.</p>'}`;
 }
